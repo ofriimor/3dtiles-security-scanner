@@ -6,6 +6,8 @@
 
 # 3D Tiles Security Scanner
 
+[![Tests](https://github.com/ofriimor/3dtiles-security-scanner/actions/workflows/tests.yml/badge.svg)](https://github.com/ofriimor/3dtiles-security-scanner/actions/workflows/tests.yml)
+
 A proof of concept that validates, sanitizes and re-verifies 3D Tiles packages before they reach a viewer.
 
 ## The goal
@@ -244,7 +246,12 @@ The image is `python:3.12-slim`, copies only `requirements.txt` and `*.py`, and 
 
 ## Test packages
 
-80 hand-built packages, each with its expected verdict and what it tests in `expected.json`. All 80 currently produce the expected result.
+80 hand-built packages, each with its expected verdict and what it tests in `expected.json`. `test_packages.py` sends each one to the API and compares the verdict, then scans every cleaned package a second time to confirm nothing is left to remove. It runs on every push.
+
+```bash
+pip install -r requirements.txt pytest httpx
+python -m pytest -q
+```
 
 | Folder | Count | Expected | Covers |
 |---|---|---|---|
@@ -262,6 +269,7 @@ The image is `python:3.12-slim`, copies only `requirements.txt` and `*.py`, and 
 ├── glb_security_scanner.py    # XSS rules
 ├── glb_sanitizer.py           # removes findings, rebuilds the GLB
 ├── expected.json              # expected verdict for every test package
+├── test_packages.py           # runs all 80 packages against the API
 ├── valid/  sanitized/  rejected/
 ├── requirements.txt
 └── Dockerfile
@@ -290,7 +298,6 @@ Each gap below was reproduced against the current code.
 - Only `ValueError` and `BadZipFile` are mapped to 400. Other errors return 500.
 - The ZIP is identified by its extension only, and the final check identifies GLBs by extension, not magic.
 - The ZIP size limit trusts the sizes declared in the archive.
-- No automated test runner: `expected.json` has no script or CI job that runs it.
 
 ---
 
