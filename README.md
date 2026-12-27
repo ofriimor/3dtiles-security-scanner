@@ -244,6 +244,30 @@ docker run --rm -p 8000:8000 tiles-scanner
 
 The image is `python:3.12-slim`, copies only `requirements.txt` and `*.py`, and runs `uvicorn main:app --host 0.0.0.0 --port 8000`.
 
+### Local smoke test
+
+From the repository root, with Python 3.12:
+
+```bash
+python -m pip install -r requirements.txt
+python -m uvicorn main:app --host 127.0.0.1 --port 8000
+```
+
+In another terminal, send the included clean fixture and inspect the returned report:
+
+```bash
+curl --fail --silent --show-error \
+  -F "file=@valid/01_single_glb.zip" \
+  http://127.0.0.1:8000/tileset-scanner/ \
+  -o scanned.zip
+python -m zipfile -l scanned.zip
+python -c "import json,zipfile; z=zipfile.ZipFile('scanned.zip'); print(json.dumps(json.loads(z.read('report.json')), indent=2))"
+```
+
+The fixture should return HTTP 200 with empty `removed_uris` and `sanitized_glbs` lists. A failed request must not be treated as a clean package.
+
+**Scope:** this is a local proof of concept, not a production security boundary. HTTP 200 means the package passed the implemented checks only; entries in `not_scanned` have not undergone content inspection. Review the [known gaps](#not-covered-yet), and keep untrusted packages isolated from production viewers.
+
 ## Test packages
 
 80 hand-built packages, each with its expected verdict and what it tests in `expected.json`. `test_packages.py` sends each one to the API and compares the verdict, then scans every cleaned package a second time to confirm nothing is left to remove. It runs on every push.
